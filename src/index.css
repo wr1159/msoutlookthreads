@@ -1,0 +1,12 @@
+/* Base reset — the real styling lives in outlook.css */
+:root {
+  color-scheme: light dark;
+}
+
+* {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
