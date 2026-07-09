@@ -2,10 +2,14 @@ import type { FeedResponse, Folder } from '../types';
 import { demoPosts } from './demoData';
 import type { StoredSession } from './store';
 
-// Client-side fallback when /api/feed can't be reached at all (e.g. running
-// under plain `vite dev` with no serverless runtime, or an infra outage).
-// A live cursor-based page can't be faked, so we only seed the first page.
-function offlineDemo(reason: string, cursor?: string | null): FeedResponse {
+// Client-side demo fallback. The serverless function keeps itself free of
+// cross-file imports (so it bundles cleanly on Vercel) and therefore returns
+// an EMPTY post list with demo:true when a live fetch fails or no session is
+// present. The bundled demo posts live here on the client and are substituted
+// in that case — as well as when the API is unreachable entirely (e.g. plain
+// `vite dev` with no serverless runtime). A live cursor-based page can't be
+// faked, so we only seed demo posts on the first page.
+function withDemoPosts(reason: string, cursor?: string | null): FeedResponse {
   return {
     posts: cursor ? [] : demoPosts,
     nextCursor: null,
@@ -45,13 +49,19 @@ export async function fetchFeed(
     if (!res.ok) {
       // The function is designed to always return 200; a non-200 (often a 404
       // in `vite dev`, where /api isn't served) means the API is unreachable.
-      return offlineDemo(
+      return withDemoPosts(
         `API unavailable (${res.status}) — showing demo data.`,
         cursor,
       );
     }
-    return (await res.json()) as FeedResponse;
+    const body = (await res.json()) as FeedResponse;
+    // The server returns demo:true with no posts (it can't import demo data);
+    // fill in the bundled demo feed here so the UI always has content.
+    if (body.demo && body.posts.length === 0) {
+      return withDemoPosts(body.reason ?? 'Showing demo data.', cursor);
+    }
+    return body;
   } catch {
-    return offlineDemo('Could not reach the feed API — showing demo data.', cursor);
+    return withDemoPosts('Could not reach the feed API — showing demo data.', cursor);
   }
 }
