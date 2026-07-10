@@ -18,12 +18,17 @@ export interface StoredSession {
 
 const LS_KEY = 'msot.state.v1';
 
+export type Theme = 'light' | 'dark';
+
 interface PersistedState {
   session: StoredSession | null;
   isDemo: boolean;
   folders: Folder[];
   activeFolderId: string;
   showImages: boolean;
+  theme: Theme;
+  /** false = Outlook-style date groups; true = flat continuous feed */
+  streamMode: boolean;
 }
 
 // Inbox is the live Threads home feed. The rest are decorative "for show"
@@ -50,6 +55,8 @@ const DEFAULT_STATE: PersistedState = {
   folders: DEFAULT_FOLDERS,
   activeFolderId: 'home',
   showImages: false,
+  theme: 'light',
+  streamMode: false,
 };
 
 function load(): PersistedState {
@@ -83,6 +90,8 @@ export interface AppStore extends PersistedState {
   removeFolder: (id: string) => void;
   setActiveFolder: (id: string) => void;
   toggleImages: () => void;
+  toggleTheme: () => void;
+  toggleStreamMode: () => void;
 }
 
 const Ctx = createContext<AppStore | null>(null);
@@ -97,6 +106,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       /* storage full / disabled — non-fatal */
     }
   }, [state]);
+
+  // Drive the light/dark palette explicitly from our own toggle rather than the
+  // OS setting, so the chosen theme always wins.
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', state.theme);
+  }, [state.theme]);
 
   const connect = useCallback((session: StoredSession) => {
     setState((s) => ({ ...s, session, isDemo: false }));
@@ -150,6 +165,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setState((s) => ({ ...s, showImages: !s.showImages }));
   }, []);
 
+  const toggleTheme = useCallback(() => {
+    setState((s) => ({ ...s, theme: s.theme === 'dark' ? 'light' : 'dark' }));
+  }, []);
+
+  const toggleStreamMode = useCallback(() => {
+    setState((s) => ({ ...s, streamMode: !s.streamMode }));
+  }, []);
+
   const value = useMemo<AppStore>(() => {
     const activeFolder =
       state.folders.find((f) => f.id === state.activeFolderId) ??
@@ -165,6 +188,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       removeFolder,
       setActiveFolder,
       toggleImages,
+      toggleTheme,
+      toggleStreamMode,
     };
   }, [
     state,
@@ -175,6 +200,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     removeFolder,
     setActiveFolder,
     toggleImages,
+    toggleTheme,
+    toggleStreamMode,
   ]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

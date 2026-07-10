@@ -111,16 +111,29 @@ export function ReadingPane({ post }: { post: ThreadPost | null }) {
   );
 }
 
-// The pastel envelope illustration Outlook shows in the empty reading pane.
+// The open-envelope illustration Outlook shows in the empty reading pane.
+// Fills are theme variables so it reads correctly in both light and dark.
 function EnvelopeArt() {
   return (
-    <svg className="env" width="118" height="96" viewBox="0 0 118 96" aria-hidden="true">
-      <rect x="19" y="30" width="80" height="54" rx="6" fill="#e8eef7" />
-      <path d="M19 40l40 28 40-28" fill="#f4f7fc" stroke="#c7d6ec" strokeWidth="2" />
-      <path d="M25 34h68a4 4 0 014 4v3L59 66 21 41v-3a4 4 0 014-4z" fill="#cfe0f5" />
-      <path d="M59 20l30 20H29z" fill="#dfeafa" />
-      <circle cx="88" cy="30" r="12" fill="#b9a4e3" />
-      <path d="M83 30l3.5 3.5L94 26" stroke="#fff" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    <svg className="env" width="132" height="104" viewBox="0 0 132 104" aria-hidden="true">
+      {/* open back flap */}
+      <path d="M20 50 L66 10 L112 50 Z" fill="var(--env-flap)" />
+      {/* inside back panel */}
+      <path d="M24 48h84v46h-84z" fill="var(--env-inner)" />
+      {/* letter / card peeking out */}
+      <rect
+        x="40" y="20" width="52" height="44" rx="4"
+        fill="var(--env-card)" stroke="var(--env-stroke)" strokeWidth="1.5"
+      />
+      <path
+        d="M48 32h36M48 40h36M48 48h24"
+        stroke="var(--env-stroke)" strokeWidth="2" strokeLinecap="round"
+      />
+      {/* front pocket with the V opening */}
+      <path d="M16 54 L66 86 L116 54 L118 96 L14 96 Z" fill="var(--env-body)" />
+      {/* side facets for a little depth */}
+      <path d="M16 54 L66 86 L14 96 Z" fill="var(--env-body-2)" />
+      <path d="M116 54 L66 86 L118 96 Z" fill="var(--env-body-2)" />
     </svg>
   );
 }

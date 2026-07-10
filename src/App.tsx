@@ -16,7 +16,7 @@ export default function App() {
 }
 
 function Inbox() {
-  const { activeFolder, session } = useApp();
+  const { activeFolder, session, streamMode } = useApp();
   const feed = useFeed(activeFolder, session);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -44,7 +44,7 @@ function Inbox() {
 
   return (
     <div className="owa">
-      <TitleBar />
+      <TitleBar onRefresh={feed.reload} refreshing={feed.loading} />
       {feed.demo && (
         <div className="demo-banner">
           <span>⚠️</span>
@@ -57,7 +57,7 @@ function Inbox() {
       <div className="owa-lower">
         <AppStrip />
         <div className="owa-content">
-          <Ribbon onRefresh={feed.reload} refreshing={feed.loading} />
+          <Ribbon />
           <div className="owa-body">
             <FolderPane />
             <MessageList
@@ -69,6 +69,7 @@ function Inbox() {
               hasMore={feed.hasMore}
               loadingMore={feed.loadingMore}
               onLoadMore={feed.loadMore}
+              streamMode={streamMode}
             />
             <ReadingPane post={selectedPost} />
           </div>

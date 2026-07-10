@@ -9,6 +9,18 @@
       content="Read your Threads feed disguised as an Outlook inbox."
     />
     <title>Mail - Outlook</title>
+    <script>
+      // Apply the persisted theme before first paint to avoid a flash.
+      try {
+        var s = JSON.parse(localStorage.getItem('msot.state.v1') || '{}');
+        document.documentElement.setAttribute(
+          'data-theme',
+          s.theme === 'dark' ? 'dark' : 'light',
+        );
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

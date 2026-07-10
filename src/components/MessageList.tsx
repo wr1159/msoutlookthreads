@@ -1,12 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ThreadPost } from '../types';
-import {
-  compactCount,
-  groupByDay,
-  outlookTime,
-  previewOf,
-  subjectOf,
-} from '../lib/format';
+import { groupByDay, outlookTime, previewOf, subjectOf } from '../lib/format';
 import { Avatar } from './Avatar';
 import { Icon } from './Icons';
 
@@ -19,6 +13,7 @@ export function MessageList({
   hasMore,
   loadingMore,
   onLoadMore,
+  streamMode,
 }: {
   posts: ThreadPost[];
   loading: boolean;
@@ -28,13 +23,34 @@ export function MessageList({
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
+  streamMode: boolean;
 }) {
   const [tab, setTab] = useState<'focused' | 'other'>('focused');
   const groups = groupByDay(posts);
   const showEmpty = !loading && (tab === 'other' || posts.length === 0);
 
+  // Infinite scroll: auto-load the next page when a sentinel near the bottom of
+  // the scroll container comes into view. The `rootMargin` prefetches a screen
+  // ahead so new posts stream in before the user hits the end.
+  const scrollRef = useRef<HTMLElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (tab !== 'focused' || !hasMore) return;
+    const root = scrollRef.current;
+    const target = sentinelRef.current;
+    if (!root || !target) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !loadingMore) onLoadMore();
+      },
+      { root, rootMargin: '400px 0px' },
+    );
+    io.observe(target);
+    return () => io.disconnect();
+  }, [tab, hasMore, loadingMore, onLoadMore]);
+
   return (
-    <section className="message-list" aria-label="Message list">
+    <section className="message-list" aria-label="Message list" ref={scrollRef}>
       <div className="ml-pivot">
         <button
           className={`ml-tab ${tab === 'focused' ? 'active' : ''}`}
@@ -63,13 +79,12 @@ export function MessageList({
         </div>
       )}
 
+      {/* Stream mode: one flat continuous feed (real infinite scroll, posts
+          just stack below the first batch). Grouped mode: Outlook-style day
+          sections (Today / Yesterday / This week …). */}
       {tab === 'focused' &&
-        groups.map((group) => (
-          <div key={group.label}>
-            <div className="ml-daygroup">
-              <Icon name="chevron" size={14} className="chev" /> {group.label}
-            </div>
-            {group.items.map((post) => (
+        (streamMode
+          ? posts.map((post) => (
               <Row
                 key={post.id}
                 post={post}
@@ -77,14 +92,33 @@ export function MessageList({
                 selected={post.id === selectedId}
                 onSelect={onSelect}
               />
-            ))}
-          </div>
-        ))}
+            ))
+          : groups.map((group) => (
+              <div key={group.label}>
+                <div className="ml-daygroup">
+                  <Icon name="chevron" size={14} className="chev" /> {group.label}
+                </div>
+                {group.items.map((post) => (
+                  <Row
+                    key={post.id}
+                    post={post}
+                    unread={!readIds.has(post.id)}
+                    selected={post.id === selectedId}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </div>
+            )))}
 
       {tab === 'focused' && hasMore && (
-        <button className="load-more" onClick={onLoadMore} disabled={loadingMore}>
-          {loadingMore ? 'Loading…' : 'Load more'}
-        </button>
+        <div className="ml-sentinel" ref={sentinelRef}>
+          <span className="ml-spinner" aria-hidden="true" />
+          Loading more…
+        </div>
+      )}
+
+      {tab === 'focused' && !hasMore && !loading && posts.length > 0 && (
+        <div className="ml-end">You're all caught up</div>
       )}
     </section>
   );
@@ -123,16 +157,12 @@ function Row({
         </div>
         <div className="msg-subject">{subjectOf(post)}</div>
         <div className="msg-preview">{previewOf(post)}</div>
-        <div className="msg-badges">
-          {post.images.length > 0 && (
-            <span className="attach" title={`${post.images.length} photo(s)`}>
-              📎 {post.images.length}
-            </span>
-          )}
-          <span>♥ {compactCount(post.likeCount)}</span>
-          <span>💬 {compactCount(post.replyCount)}</span>
-        </div>
       </div>
+      {post.images.length > 0 && (
+        <span className="msg-attach" title={`${post.images.length} photo(s)`}>
+          <Icon name="attach" size={15} />
+        </span>
+      )}
     </article>
   );
 }
